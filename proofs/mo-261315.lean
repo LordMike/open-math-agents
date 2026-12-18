@@ -1,5 +1,7 @@
 import OMAStatements.S_mo_261315
 
+-- Credit: @LordMike. Shortened from the merged proof.
+
 namespace OMA.S_mo_261315
 
 open Module
@@ -70,65 +72,19 @@ theorem solution : type_of% @main := by
   · -- some generator is missing, or the length is even: the trace vanishes
     suffices hP : LinearMap.trace ℂ S (l.map E).prod = 0 by
       simp only [t, Γ, map_smul, hP, smul_zero]
-    rcases h1 with ⟨i, hi⟩ | hev
-    · by_cases hodd : Even l.length
-      · obtain ⟨j, hj⟩ := List.exists_mem_of_ne_nil l h0
-        obtain ⟨l1, l2, rfl⟩ := List.append_of_mem hj
-        have hnd := hl
-        rw [List.nodup_append, List.nodup_cons] at hnd
-        apply trace_zero_of_conj (E j) _ (hsq j)
-        have c1 := conj_prod_neg (E j) (hsq j) (l1.map E) (by
-          intro y hy; obtain ⟨k, hk, rfl⟩ := List.mem_map.1 hy
-          exact hanti' j k (fun h => hnd.2.2 k hk j List.mem_cons_self h.symm))
-        have c2 := conj_prod_neg (E j) (hsq j) (l2.map E) (by
-          intro y hy; obtain ⟨k, hk, rfl⟩ := List.mem_map.1 hy
-          exact hanti' j k (fun h => hnd.2.1.1 (h ▸ hk)))
-        have e : E j * (List.map E (l1 ++ j :: l2)).prod * E j =
-            (E j * (l1.map E).prod * E j) * (E j * E j * E j) * (E j * (l2.map E).prod * E j) := by
-          simp only [List.map_append, List.map_cons, List.prod_append, List.prod_cons]
-          rw [show (E j * (l1.map E).prod * E j) * (E j * E j * E j) * (E j * (l2.map E).prod * E j)
-              = E j * (l1.map E).prod * (E j * E j) * E j * (E j * E j) * (l2.map E).prod * E j by
-              noncomm_ring, hsq]
-          noncomm_ring
-        rw [e, c1, c2, hsq, one_mul]
-        simp only [List.length_map, List.map_append, List.map_cons, List.prod_append,
-          List.prod_cons, smul_mul_assoc, mul_smul_comm, smul_smul]
-        rw [List.length_append, List.length_cons] at hodd
-        have hs : (-1 : ℂ) ^ (l2.length + l1.length) = -1 := by
-          rcases hodd with ⟨m, hm⟩
-          exact Odd.neg_one_pow ⟨m - 1, by omega⟩
-        rw [← pow_add, hs, neg_one_smul, mul_assoc]
-      · apply trace_zero_of_conj (E i) _ (hsq i)
-        rw [conj_prod_neg (E i) (hsq i) (l.map E) (by
-          intro y hy; obtain ⟨k, hk, rfl⟩ := List.mem_map.1 hy
-          exact hanti' i k (fun h => hi (h ▸ hk))), List.length_map,
-          Odd.neg_one_pow (Nat.not_even_iff_odd.1 hodd), neg_one_smul]
+    by_cases hodd : Even l.length
     · obtain ⟨j, hj⟩ := List.exists_mem_of_ne_nil l h0
-      obtain ⟨l1, l2, rfl⟩ := List.append_of_mem hj
-      have hnd := hl
-      rw [List.nodup_append, List.nodup_cons] at hnd
       apply trace_zero_of_conj (E j) _ (hsq j)
-      have c1 := conj_prod_neg (E j) (hsq j) (l1.map E) (by
+      rw [conj_mem E hsq hanti' l hl j hj, Odd.neg_one_pow, neg_one_smul]
+      obtain ⟨m, hm⟩ := hodd
+      have := List.length_pos_of_mem hj
+      exact ⟨m - 1, by omega⟩
+    · obtain ⟨i, hi⟩ := h1.resolve_right hodd
+      apply trace_zero_of_conj (E i) _ (hsq i)
+      rw [conj_prod_neg (E i) (hsq i) (l.map E) (by
         intro y hy; obtain ⟨k, hk, rfl⟩ := List.mem_map.1 hy
-        exact hanti' j k (fun h => hnd.2.2 k hk j List.mem_cons_self h.symm))
-      have c2 := conj_prod_neg (E j) (hsq j) (l2.map E) (by
-        intro y hy; obtain ⟨k, hk, rfl⟩ := List.mem_map.1 hy
-        exact hanti' j k (fun h => hnd.2.1.1 (h ▸ hk)))
-      have e : E j * (List.map E (l1 ++ j :: l2)).prod * E j =
-          (E j * (l1.map E).prod * E j) * (E j * E j * E j) * (E j * (l2.map E).prod * E j) := by
-        simp only [List.map_append, List.map_cons, List.prod_append, List.prod_cons]
-        rw [show (E j * (l1.map E).prod * E j) * (E j * E j * E j) * (E j * (l2.map E).prod * E j)
-            = E j * (l1.map E).prod * (E j * E j) * E j * (E j * E j) * (l2.map E).prod * E j by
-            noncomm_ring, hsq]
-        noncomm_ring
-      rw [e, c1, c2, hsq, one_mul]
-      simp only [List.length_map, List.map_append, List.map_cons, List.prod_append,
-        List.prod_cons, smul_mul_assoc, mul_smul_comm, smul_smul]
-      rw [List.length_append, List.length_cons] at hev
-      have hs : (-1 : ℂ) ^ (l2.length + l1.length) = -1 := by
-        rcases hev with ⟨m, hm⟩
-        exact Odd.neg_one_pow ⟨m - 1, by omega⟩
-      rw [← pow_add, hs, neg_one_smul, mul_assoc]
+        exact hanti' i k (fun h => hi (h ▸ hk))), List.length_map,
+        Odd.neg_one_pow (Nat.not_even_iff_odd.1 hodd), neg_one_smul]
   · have hall : ∀ i, i ∈ l := fun i => by
       by_contra hi
       exact h1 (Or.inl ⟨i, hi⟩)
