@@ -2,267 +2,84 @@ import OMAStatements.S_oeis_a290235
 
 namespace OMA.S_oeis_a290235
 
-open PowerSeries
+open PowerSeries Finset
 
+def G (t d : ℕ) : Bool := decide (t = 0 ∧ d = 0 ∨ 0 < t ∧ (t < d ∨ (t + d) % 2 = 0))
 
+theorem K (t d m : ℕ) (h : m = 4 * (G t (d + 1)).toNat ∧ d = 0 ∨
+    0 < d ∧ m = 3 * (G t (d + 1)).toNat + (G t (d - 1)).toNat ∨
+    1 < d ∧ m = 2 * (G t (d + 1)).toNat + 2 * (G t (d - 1)).toNat) :
+    Nat.testBit 773 ((G t d).toNat + 2 * m) = G (t + 1) d := by
+  have a : G t d = true ↔ _ := decide_eq_true_iff
+  have b : G t (d + 1) = true ↔ _ := decide_eq_true_iff
+  have c : G t (d - 1) = true ↔ _ := decide_eq_true_iff
+  have e : G (t + 1) d = true ↔ _ := decide_eq_true_iff
+  generalize G t d = p, G t (d + 1) = q, G t (d - 1) = r, G (t + 1) d = s at *
+  obtain ⟨rfl, rfl⟩ | ⟨_, rfl⟩ | ⟨_, rfl⟩ := h <;> cases p <;> cases q <;> cases r <;> cases s <;>
+    simp [Nat.testBit] at * <;> omega
 
-/-- The pattern inside the diamond, by t mod 4 and d mod 4. -/
-def tab (r s : ℕ) : Bool := (r + s) % 2 == 0
-
-/-- The state at stage t of a cell at distance d = |x| + |y| from the origin. -/
-def g (t d : ℕ) : Bool := if t = 0 then d == 0 else if t < d then true else tab (t % 4) (d % 4)
-
-theorem g_zero_pos {d : ℕ} (h : 0 < d) : g 0 d = false := by
-  simp only [g, if_pos rfl]; simp; omega
-
-theorem g_in {t d : ℕ} (ht : 0 < t) (h : d ≤ t) : g t d = tab (t % 4) (d % 4) := by
-  simp only [g, if_neg (Nat.pos_iff_ne_zero.mp ht), if_neg (Nat.not_lt.mpr h)]
-
-theorem g_out {t d : ℕ} (ht : 0 < t) (h : t < d) : g t d = true := by
-  simp only [g, if_neg (Nat.pos_iff_ne_zero.mp ht), if_pos h]
-
-/-- The origin: four neighbors at distance 1. -/
-theorem step0 (t : ℕ) :
-    Nat.testBit 773 ((g t 0).toNat + 2 * (4 * (g t 1).toNat)) = g (t + 1) 0 := by
-  rcases Nat.eq_zero_or_pos t with ht | ht
-  · subst ht; rfl
-  · have h3 : (t + 1) % 4 = (t % 4 + 1) % 4 := by omega
-    have hr : t % 4 < 4 := Nat.mod_lt _ (by norm_num)
-    rw [g_in ht (by omega), g_in ht (by omega), g_in (by omega) (by omega), h3]
-    generalize t % 4 = r at *
-    interval_cases r <;> rfl
-
-set_option maxHeartbeats 400000 in
-lemma step1_step2_m (t d : ℕ) (hd : 1 ≤ d) :
-    (Nat.testBit 773 ((g t d).toNat + 2 * ((g t (d - 1)).toNat + 3 * (g t (d + 1)).toNat)) =
-      g (t + 1) d) ∧ (2 ≤ d → Nat.testBit 773 ((g t d).toNat +
-      2 * (2 * (g t (d - 1)).toNat + 2 * (g t (d + 1)).toNat)) = g (t + 1) d) := by
-  refine ⟨?_, fun hd => ?_⟩
-  all_goals
-    have h1 : (d - 1) % 4 = (d % 4 + 3) % 4 := by omega
-    have h2 : (d + 1) % 4 = (d % 4 + 1) % 4 := by omega
-    have h3 : (t + 1) % 4 = (t % 4 + 1) % 4 := by omega
-    have hr : t % 4 < 4 := Nat.mod_lt _ (by norm_num)
-    have hs : d % 4 < 4 := Nat.mod_lt _ (by norm_num)
-    rcases Nat.eq_zero_or_pos t with ht | ht
-    · subst ht
-      rcases Nat.lt_or_ge d 2 with hd2 | hd2
-      · obtain rfl : d = 1 := by omega
-        first | rfl | omega
-      · rw [g_zero_pos (by omega : 0 < d), g_zero_pos (by omega : 0 < d - 1),
-          g_zero_pos (by omega : 0 < d + 1), g_out (by omega : 0 < 0 + 1) (by omega)]
-        rfl
-    · rcases (by omega : d + 1 ≤ t ∨ d = t ∨ d = t + 1 ∨ t + 2 ≤ d) with c | c | c | c
-      · rw [g_in ht (by omega : d ≤ t), g_in ht (by omega : d - 1 ≤ t),
-          g_in ht (by omega : d + 1 ≤ t), g_in (by omega : 0 < t + 1) (by omega : d ≤ t + 1),
-          h1, h2, h3]
-        generalize t % 4 = r at *; generalize d % 4 = s at *
-        interval_cases r <;> interval_cases s <;> rfl
-      · have hrel : d % 4 = t % 4 := by omega
-        rw [g_in ht (by omega : d ≤ t), g_in ht (by omega : d - 1 ≤ t),
-          g_out ht (by omega : t < d + 1), g_in (by omega : 0 < t + 1) (by omega : d ≤ t + 1),
-          h1, h3, hrel]
-        generalize t % 4 = r at *
-        interval_cases r <;> rfl
-      · have hrel : d % 4 = (t % 4 + 1) % 4 := by omega
-        rw [g_out ht (by omega : t < d), g_in ht (by omega : d - 1 ≤ t),
-          g_out ht (by omega : t < d + 1), g_in (by omega : 0 < t + 1) (by omega : d ≤ t + 1),
-          h1, h3, hrel]
-        generalize t % 4 = r at *
-        interval_cases r <;> rfl
-      · rw [g_out ht (by omega : t < d), g_out ht (by omega : t < d - 1),
-          g_out ht (by omega : t < d + 1), g_out (by omega : 0 < t + 1) (by omega : t + 1 < d)]
-        rfl
-
-theorem step1 (t d : ℕ) (hd : 1 ≤ d) :
-    Nat.testBit 773 ((g t d).toNat + 2 * ((g t (d - 1)).toNat + 3 * (g t (d + 1)).toNat)) =
-      g (t + 1) d :=
-  (step1_step2_m t d hd).1
-
-theorem step2 (t d : ℕ) (hd : 2 ≤ d) :
-    Nat.testBit 773 ((g t d).toNat +
-      2 * (2 * (g t (d - 1)).toNat + 2 * (g t (d + 1)).toNat)) = g (t + 1) d :=
-  (step1_step2_m t d (by omega)).2 hd
-
-/-- Stage t is the pattern `g` of the distance |x| + |y|. -/
-theorem state_pattern (t : ℕ) : ∀ x y, state t x y = g t (x.natAbs + y.natAbs) := by
+theorem S (t : ℕ) : ∀ x y : ℤ, state t x y = G t (x.natAbs + y.natAbs) := by
   induction t with
-  | zero =>
-    intro x y
-    by_cases h : x = 0 ∧ y = 0
-    · rw [show state 0 x y = decide (x = 0 ∧ y = 0) from rfl, decide_eq_true h,
-        show x.natAbs + y.natAbs = 0 by omega]
-      rfl
-    · rw [show state 0 x y = decide (x = 0 ∧ y = 0) from rfl, decide_eq_false h,
-        g_zero_pos (by omega)]
+  | zero => simp [state, G]
   | succ t ih =>
     intro x y
-    show Nat.testBit 773 _ = _
-    rw [ih, ih, ih, ih, ih]
-    rcases lt_trichotomy x 0 with hx | hx | hx <;> rcases lt_trichotomy y 0 with hy | hy | hy
-    · rw [show (x - 1).natAbs + y.natAbs = x.natAbs + y.natAbs + 1 by omega,
-        show (x + 1).natAbs + y.natAbs = x.natAbs + y.natAbs - 1 by omega,
-        show x.natAbs + (y - 1).natAbs = x.natAbs + y.natAbs + 1 by omega,
-        show x.natAbs + (y + 1).natAbs = x.natAbs + y.natAbs - 1 by omega,
-        ← step2 t _ (by omega)]
-      congr 1; ring
-    · rw [show (x - 1).natAbs + y.natAbs = x.natAbs + y.natAbs + 1 by omega,
-        show (x + 1).natAbs + y.natAbs = x.natAbs + y.natAbs - 1 by omega,
-        show x.natAbs + (y - 1).natAbs = x.natAbs + y.natAbs + 1 by omega,
-        show x.natAbs + (y + 1).natAbs = x.natAbs + y.natAbs + 1 by omega,
-        ← step1 t _ (by omega)]
-      congr 1; ring
-    · rw [show (x - 1).natAbs + y.natAbs = x.natAbs + y.natAbs + 1 by omega,
-        show (x + 1).natAbs + y.natAbs = x.natAbs + y.natAbs - 1 by omega,
-        show x.natAbs + (y - 1).natAbs = x.natAbs + y.natAbs - 1 by omega,
-        show x.natAbs + (y + 1).natAbs = x.natAbs + y.natAbs + 1 by omega,
-        ← step2 t _ (by omega)]
-      congr 1; ring
-    · rw [show (x - 1).natAbs + y.natAbs = x.natAbs + y.natAbs + 1 by omega,
-        show (x + 1).natAbs + y.natAbs = x.natAbs + y.natAbs + 1 by omega,
-        show x.natAbs + (y - 1).natAbs = x.natAbs + y.natAbs + 1 by omega,
-        show x.natAbs + (y + 1).natAbs = x.natAbs + y.natAbs - 1 by omega,
-        ← step1 t _ (by omega)]
-      congr 1; ring
-    · rw [show (x - 1).natAbs + y.natAbs = 1 by omega,
-        show (x + 1).natAbs + y.natAbs = 1 by omega,
-        show x.natAbs + (y - 1).natAbs = 1 by omega,
-        show x.natAbs + (y + 1).natAbs = 1 by omega,
-        show x.natAbs + y.natAbs = 0 by omega, ← step0 t]
-      congr 1; ring
-    · rw [show (x - 1).natAbs + y.natAbs = x.natAbs + y.natAbs + 1 by omega,
-        show (x + 1).natAbs + y.natAbs = x.natAbs + y.natAbs + 1 by omega,
-        show x.natAbs + (y - 1).natAbs = x.natAbs + y.natAbs - 1 by omega,
-        show x.natAbs + (y + 1).natAbs = x.natAbs + y.natAbs + 1 by omega,
-        ← step1 t _ (by omega)]
-      congr 1; ring
-    · rw [show (x - 1).natAbs + y.natAbs = x.natAbs + y.natAbs - 1 by omega,
-        show (x + 1).natAbs + y.natAbs = x.natAbs + y.natAbs + 1 by omega,
-        show x.natAbs + (y - 1).natAbs = x.natAbs + y.natAbs + 1 by omega,
-        show x.natAbs + (y + 1).natAbs = x.natAbs + y.natAbs - 1 by omega,
-        ← step2 t _ (by omega)]
-      congr 1; ring
-    · rw [show (x - 1).natAbs + y.natAbs = x.natAbs + y.natAbs - 1 by omega,
-        show (x + 1).natAbs + y.natAbs = x.natAbs + y.natAbs + 1 by omega,
-        show x.natAbs + (y - 1).natAbs = x.natAbs + y.natAbs + 1 by omega,
-        show x.natAbs + (y + 1).natAbs = x.natAbs + y.natAbs + 1 by omega,
-        ← step1 t _ (by omega)]
-      congr 1; ring
-    · rw [show (x - 1).natAbs + y.natAbs = x.natAbs + y.natAbs - 1 by omega,
-        show (x + 1).natAbs + y.natAbs = x.natAbs + y.natAbs + 1 by omega,
-        show x.natAbs + (y - 1).natAbs = x.natAbs + y.natAbs - 1 by omega,
-        show x.natAbs + (y + 1).natAbs = x.natAbs + y.natAbs + 1 by omega,
-        ← step2 t _ (by omega)]
-      congr 1; ring
-theorem a_eq (n : ℕ) :
-    a n = ∑ k ∈ Finset.range (n + 1), if g n (2 * k) then 2 ^ (n - k) else 0 := by
-  unfold a
-  refine Finset.sum_congr rfl (fun k _ => ?_)
-  rw [state_pattern, show (k : ℤ).natAbs + (k : ℤ).natAbs = 2 * k by simp; ring]
-
-/-- Controls: the entry's terms a(0..11). -/
-theorem controls : (List.range 12).map a =
-    [1, 1, 7, 3, 31, 7, 127, 15, 511, 31, 2047, 63] := by
-  rw [show a = fun n => ∑ k ∈ Finset.range (n + 1), if g n (2 * k) then 2 ^ (n - k) else 0 from
-    funext a_eq]
-  decide
-
-theorem geom (s : ℕ) : (∑ i ∈ Finset.range s, (2 : ℤ) ^ i) = 2 ^ s - 1 := by
-  have := geom_sum_mul (2 : ℤ) s
-  linarith
-
-theorem reflect (s : ℕ) :
-    ∑ k ∈ Finset.range (s + 1), (2 : ℤ) ^ (s - k) = ∑ k ∈ Finset.range (s + 1), (2 : ℤ) ^ k := by
-  rw [← Finset.sum_range_reflect]
-  refine Finset.sum_congr rfl (fun k hk => ?_)
-  congr 1
-  simp at hk
-  omega
-
-theorem all_on (n k : ℕ) (h : n % 2 = 0) (hk : k ≤ n) : g n (2 * k) = true := by
-  rcases Nat.eq_zero_or_pos n with hn | hn
-  · subst hn
-    obtain rfl : k = 0 := by omega
-    rfl
-  · rcases Nat.lt_or_ge n (2 * k) with c | c
-    · rw [g_out hn c]
-    · rw [g_in hn c]
-      simp only [tab, beq_iff_eq]
+    have F : (fun d e f g h : ℕ =>
+        (e = d + 1 ∧ f = d + 1 ∨ 0 < d ∧ (e = d - 1 ∧ f = d + 1 ∨ e = d + 1 ∧ f = d - 1)) ∧
+        (g = d + 1 ∧ h = d + 1 ∨ 0 < d ∧ (g = d - 1 ∧ h = d + 1 ∨ g = d + 1 ∧ h = d - 1)) ∧
+        (e ≠ f ∨ g ≠ h ∨ d = 0) ∧ (e = f ∨ g = h ∨ 1 < d))
+        (x.natAbs + y.natAbs) ((x - 1).natAbs + y.natAbs) ((x + 1).natAbs + y.natAbs)
+        (x.natAbs + (y - 1).natAbs) (x.natAbs + (y + 1).natAbs) := by
+      dsimp only
       omega
+    simp only [state, ih]
+    generalize x.natAbs + y.natAbs = d, (x - 1).natAbs + y.natAbs = e, (x + 1).natAbs + y.natAbs = f,
+      x.natAbs + (y - 1).natAbs = g, x.natAbs + (y + 1).natAbs = h at *
+    obtain ⟨⟨rfl, rfl⟩ | ⟨_, ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩⟩, ⟨rfl, rfl⟩ | ⟨_, ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩⟩, _, _⟩ := F <;>
+      exact K _ _ _ (by omega)
+theorem H (n : ℕ) : ∀ c, ∑ k ∈ range (n + 1), (if c ≤ k then (2 : ℤ) ^ (n - k) else 0) = 2 ^ (n + 1 - c) - 1 := by
+  induction n with
+  | zero => rintro (_ | c) <;> simp
+  | succ n ih =>
+    rintro (_ | c)
+    · have := ih 0
+      simp_all [sum_range_succ']
+      ring
+    · have := ih c
+      simp_all [sum_range_succ']
 
-/-- Barker's closed form for even n. -/
-theorem closed_even (n : ℕ) (h : n % 2 = 0) : (a n : ℤ) = 2 ^ (n + 1) - 1 := by
-  rw [a_eq]
-  have e : ∀ k ∈ Finset.range (n + 1),
-      (if g n (2 * k) then 2 ^ (n - k) else 0) = 2 ^ (n - k) := by
-    intro k hk
-    rw [all_on n k h (by simp at hk; omega), if_pos rfl]
-  rw [Finset.sum_congr rfl e]
+theorem A (n c : ℕ) (h : ∀ k < n + 1, state n k k = true ↔ c ≤ k) : (a n : ℤ) = 2 ^ (n + 1 - c) - 1 := by
+  rw [← H, a]
   push_cast
-  rw [reflect]
-  exact geom (n + 1)
+  exact sum_congr rfl fun k hk => if_congr (h k (mem_range.1 hk)) rfl rfl
 
-/-- Barker's closed form for odd n. -/
-theorem closed_odd (n : ℕ) (h : n % 2 = 1) : (a n : ℤ) = 2 ^ ((n + 1) / 2) - 1 := by
-  obtain ⟨q, rfl⟩ : ∃ q, n = 2 * q + 1 := ⟨n / 2, by omega⟩
-  rw [show (2 * q + 1 + 1) / 2 = q + 1 by omega, a_eq,
-    show 2 * q + 1 + 1 = (q + 1) + (q + 1) by ring, Finset.sum_range_add]
-  have e0 : ∑ k ∈ Finset.range (q + 1),
-      (if g (2 * q + 1) (2 * k) then 2 ^ (2 * q + 1 - k) else 0) = 0 := by
-    apply Finset.sum_eq_zero
-    intro k hk
-    have hk' : k ≤ q := by simp at hk; omega
-    rw [g_in (by omega) (by omega), if_neg]
-    simp only [tab, beq_iff_eq]; omega
-  have e1 : ∀ j ∈ Finset.range (q + 1),
-      (if g (2 * q + 1) (2 * (q + 1 + j)) then 2 ^ (2 * q + 1 - (q + 1 + j)) else 0) =
-        2 ^ (q - j) := by
-    intro j hj
-    rw [g_out (by omega) (by omega), if_pos rfl]
-    congr 1
-    simp at hj
-    omega
-  rw [e0, Finset.sum_congr rfl e1, zero_add]
-  push_cast
-  rw [reflect]
-  exact geom (q + 1)
+theorem ce (n : ℕ) (h : n % 2 = 0) : (a n : ℤ) = 2 ^ (n + 1) - 1 :=
+  A n 0 fun k hk => by simp [S, G]; omega
 
-/-- Barker's recurrence. -/
-theorem recurrence (n : ℕ) (hn : 4 < n) :
+theorem co (n : ℕ) (h : n % 2 = 1) : (a n : ℤ) = 2 ^ ((n + 1) / 2) - 1 := by
+  have := A n ((n + 1) / 2) fun k hk => by simp [S, G]; omega
+  rwa [show n + 1 - (n + 1) / 2 = (n + 1) / 2 by omega] at this
+
+theorem E (n p : ℕ) (h : n = 2 * p) : (a n : ℤ) = 2 ^ (2 * p + 1) - 1 := by
+  subst h
+  exact ce _ (by omega)
+
+theorem O (n p : ℕ) (h : n = 2 * p + 1) : (a n : ℤ) = 2 ^ (p + 1) - 1 := by
+  subst h
+  have := co (2 * p + 1) (by omega)
+  rwa [show (2 * p + 1 + 1) / 2 = p + 1 by omega] at this
+
+theorem rc (n : ℕ) (hn : 4 < n) :
     (a n : ℤ) = a (n - 1) + 6 * a (n - 2) - 6 * a (n - 3) - 8 * a (n - 4) + 8 * a (n - 5) := by
-  rcases Nat.mod_two_eq_zero_or_one n with hp | hp
-  · obtain ⟨p, rfl⟩ : ∃ p, n = 2 * p + 6 := ⟨n / 2 - 3, by omega⟩
-    have c0 := closed_even (2 * p + 6) (by omega)
-    have c1 := closed_odd (2 * p + 5) (by omega)
-    have c2 := closed_even (2 * p + 4) (by omega)
-    have c3 := closed_odd (2 * p + 3) (by omega)
-    have c4 := closed_even (2 * p + 2) (by omega)
-    have c5 := closed_odd (2 * p + 1) (by omega)
-    rw [show 2 * p + 6 - 1 = 2 * p + 5 by omega, show 2 * p + 6 - 2 = 2 * p + 4 by omega,
-      show 2 * p + 6 - 3 = 2 * p + 3 by omega, show 2 * p + 6 - 4 = 2 * p + 2 by omega,
-      show 2 * p + 6 - 5 = 2 * p + 1 by omega]
-    rw [show (2 * p + 5 + 1) / 2 = p + 3 by omega] at c1
-    rw [show (2 * p + 3 + 1) / 2 = p + 2 by omega] at c3
-    rw [show (2 * p + 1 + 1) / 2 = p + 1 by omega] at c5
-    simp only [pow_add, pow_mul] at c0 c1 c2 c3 c4 c5
-    linear_combination c0 - c1 - 6 * c2 + 6 * c3 + 8 * c4 - 8 * c5
-  · obtain ⟨p, rfl⟩ : ∃ p, n = 2 * p + 5 := ⟨n / 2 - 2, by omega⟩
-    have c0 := closed_odd (2 * p + 5) (by omega)
-    have c1 := closed_even (2 * p + 4) (by omega)
-    have c2 := closed_odd (2 * p + 3) (by omega)
-    have c3 := closed_even (2 * p + 2) (by omega)
-    have c4 := closed_odd (2 * p + 1) (by omega)
-    have c5 := closed_even (2 * p) (by omega)
-    rw [show 2 * p + 5 - 1 = 2 * p + 4 by omega, show 2 * p + 5 - 2 = 2 * p + 3 by omega,
-      show 2 * p + 5 - 3 = 2 * p + 2 by omega, show 2 * p + 5 - 4 = 2 * p + 1 by omega,
-      show 2 * p + 5 - 5 = 2 * p by omega]
-    rw [show (2 * p + 5 + 1) / 2 = p + 3 by omega] at c0
-    rw [show (2 * p + 3 + 1) / 2 = p + 2 by omega] at c2
-    rw [show (2 * p + 1 + 1) / 2 = p + 1 by omega] at c4
-    simp only [pow_add, pow_mul] at c0 c1 c2 c3 c4 c5
-    linear_combination c0 - c1 - 6 * c2 + 6 * c3 + 8 * c4 - 8 * c5
+  obtain ⟨m, rfl⟩ : ∃ m, n = m + 5 := ⟨n - 5, by omega⟩
+  show (a (m + 5) : ℤ) = a (m + 4) + 6 * a (m + 3) - 6 * a (m + 2) - 8 * a (m + 1) + 8 * a m
+  obtain ⟨p, rfl | rfl⟩ := m.even_or_odd'
+  · linear_combination O (2 * p + 5) (p + 2) (by omega) - E (2 * p + 4) (p + 2) (by omega) -
+      6 * O (2 * p + 3) (p + 1) (by omega) + 6 * E (2 * p + 2) (p + 1) (by omega) +
+      8 * O (2 * p + 1) p rfl - 8 * E (2 * p) p rfl
+  · linear_combination E (2 * p + 1 + 5) (p + 3) (by omega) - O (2 * p + 1 + 4) (p + 2) (by omega) -
+      6 * E (2 * p + 1 + 3) (p + 2) (by omega) + 6 * O (2 * p + 1 + 2) (p + 1) (by omega) +
+      8 * E (2 * p + 1 + 1) (p + 1) (by omega) - 8 * O (2 * p + 1) p rfl
 
-/-- Barker's g.f. with the denominator cleared. -/
 theorem gf : mk (fun n => (a n : ℤ)) * ((1 - X) * (1 - 2 * X) * (1 + 2 * X) * (1 - 2 * X ^ 2)) =
     1 - 4 * X ^ 3 := by
   set A : PowerSeries ℤ := mk (fun n => (a n : ℤ)) with hA
@@ -278,29 +95,17 @@ theorem gf : mk (fun n => (a n : ℤ)) * ((1 - X) * (1 - 2 * X) * (1 + 2 * X) * 
   ext n
   simp only [map_sub, map_add, coeff_C_mul, coeff_mul_C, coeff_mul_X_pow', hA, coeff_mk,
     coeff_one, coeff_X_pow]
-  have c := controls
-  simp only [List.range_succ, List.range_zero, List.map_cons, List.map_nil,
-    List.nil_append, List.cons_append, List.cons.injEq] at c
-  obtain ⟨v0, v1, v2, v3, v4, -⟩ := c
+  have v : a 0 = 1 ∧ a 1 = 1 ∧ a 2 = 7 ∧ a 3 = 3 ∧ a 4 = 31 := by decide +kernel
   rcases Nat.lt_or_ge n 5 with h | h
-  · interval_cases n <;> simp [v0, v1, v2, v3, v4]
-  · have r := recurrence n (by omega)
+  · interval_cases n <;> simp [v]
+  · have r := rc n (by omega)
     simp only [show 1 ≤ n by omega, show 2 ≤ n by omega, show 3 ≤ n by omega,
       show 4 ≤ n by omega, show 5 ≤ n by omega, if_true, show n ≠ 0 by omega,
       show n ≠ 3 by omega, if_false]
     linear_combination r
 
-/-- Barker's four conjectures. -/
-theorem conjecture :
-    mk (fun n => (a n : ℤ)) * ((1 - X) * (1 - 2 * X) * (1 + 2 * X) * (1 - 2 * X ^ 2)) =
-      1 - 4 * X ^ 3 ∧
-    (∀ n : ℕ, n % 2 = 0 → (a n : ℤ) = 2 ^ (n + 1) - 1) ∧
-    (∀ n : ℕ, n % 2 = 1 → (a n : ℤ) = 2 ^ ((n + 1) / 2) - 1) ∧
-    (∀ n : ℕ, 4 < n → (a n : ℤ) = a (n - 1) + 6 * a (n - 2) - 6 * a (n - 3) -
-      8 * a (n - 4) + 8 * a (n - 5)) :=
-  ⟨gf, closed_even, closed_odd, recurrence⟩
-
 end OMA.S_oeis_a290235
 
+open OMA.S_oeis_a290235 in
 theorem OMA.solution : type_of% @OMA.S_oeis_a290235.main :=
-  OMA.S_oeis_a290235.conjecture
+  ⟨gf, ce, co, rc⟩

@@ -2,7 +2,9 @@ import OMAReductions.R_oeis_a254639_R1
 import Mathlib
 
 -- Step oeis-a254639.R1.H1
--- Credit: @mjsechrest2
+-- Credit: @LordMike. Shortened from the proof by @mjsechrest2 (same verified counter;
+-- the witness table keeps only m and X, packed as 1000 * m + X, and is checked by one kernel decide).
+-- Source: https://oeis.org/A254639
 
 namespace OMA.P_oeis_a254639_R1_H1
 
@@ -70,6 +72,29 @@ private lemma countZX_eq (m vy X Z : ℕ) (htzZ : m < tz Z) :
   | succ fuel ih =>
     intro z x acc hfuel hxX hinv
     simp only [countZX]
+    have hzZ : ¬ m < vy + tz z → z < Z := fun _ => by
+      by_contra hge
+      have := tz_strictMono.monotone (not_lt.1 hge)
+      omega
+    have key : z < Z → ((Finset.range (X + 1) ×ˢ Finset.Ico z Z).filter
+        fun p => tx p.1 + vy + tz p.2 = m).card =
+        ((Finset.range (X + 1) ×ˢ {z}).filter fun p => tx p.1 + vy + tz p.2 = m).card +
+        ((Finset.range (X + 1) ×ˢ Finset.Ico (z + 1) Z).filter
+          fun p => tx p.1 + vy + tz p.2 = m).card := fun hzZ => by
+        have hsplit : (Finset.range (X + 1) ×ˢ Finset.Ico z Z) =
+            (Finset.range (X + 1) ×ˢ {z}) ∪ (Finset.range (X + 1) ×ˢ Finset.Ico (z + 1) Z) := by
+          ext ⟨a, b⟩
+          simp only [Finset.mem_product, Finset.mem_union, Finset.mem_Ico, Finset.mem_singleton,
+            Finset.mem_range]
+          constructor <;> intro h <;> omega
+        have hdisj : Disjoint (Finset.range (X + 1) ×ˢ {z})
+            (Finset.range (X + 1) ×ˢ Finset.Ico (z + 1) Z) := by
+          rw [Finset.disjoint_left]
+          intro ⟨a, b⟩ h1 h2
+          simp only [Finset.mem_product, Finset.mem_singleton, Finset.mem_Ico] at h1 h2
+          omega
+        rw [hsplit, Finset.filter_union,
+          Finset.card_union_of_disjoint (Finset.disjoint_filter_filter hdisj)]
     split_ifs with hvz hs_eq hs_lt hx0
     · have hempty : ((Finset.range (X + 1) ×ˢ Finset.Ico z Z).filter
           fun p => tx p.1 + vy + tz p.2 = m) = ∅ := by
@@ -79,26 +104,10 @@ private lemma countZX_eq (m vy X Z : ℕ) (htzZ : m < tz Z) :
         have := tz_strictMono.monotone hp.2.1
         omega
       rw [hempty, Finset.card_empty, add_zero]
-    · have hzZ : z < Z := by
-        by_contra hge
-        have : tz Z ≤ tz z := tz_strictMono.monotone (by omega)
-        omega
+    · have hzZ := hzZ hvz
       have hs : vy + tz z + tx x = m := by simpa using hs_eq
       rw [ih (z + 1) x (acc + 1) (by omega) hxX (fun z' hz' => hinv z' (by omega))]
-      have hsplit : (Finset.range (X + 1) ×ˢ Finset.Ico z Z) =
-          (Finset.range (X + 1) ×ˢ {z}) ∪ (Finset.range (X + 1) ×ˢ Finset.Ico (z + 1) Z) := by
-        ext ⟨a, b⟩
-        simp only [Finset.mem_product, Finset.mem_union, Finset.mem_Ico, Finset.mem_singleton,
-          Finset.mem_range]
-        constructor <;> intro h <;> omega
-      have hdisj : Disjoint (Finset.range (X + 1) ×ˢ {z})
-          (Finset.range (X + 1) ×ˢ Finset.Ico (z + 1) Z) := by
-        rw [Finset.disjoint_left]
-        intro ⟨a, b⟩ h1 h2
-        simp only [Finset.mem_product, Finset.mem_singleton, Finset.mem_Ico] at h1 h2
-        omega
-      rw [hsplit, Finset.filter_union,
-        Finset.card_union_of_disjoint (Finset.disjoint_filter_filter hdisj)]
+      rw [key hzZ]
       have hslice : ((Finset.range (X + 1) ×ˢ {z}).filter
           fun p => tx p.1 + vy + tz p.2 = m) = {(x, z)} := by
         ext ⟨a, b⟩
@@ -113,25 +122,9 @@ private lemma countZX_eq (m vy X Z : ℕ) (htzZ : m < tz Z) :
           exact ⟨⟨by omega, rfl⟩, by omega⟩
       rw [hslice, Finset.card_singleton]
       omega
-    · have hzZ : z < Z := by
-        by_contra hge
-        have : tz Z ≤ tz z := tz_strictMono.monotone (by omega)
-        omega
+    · have hzZ := hzZ hvz
       rw [ih (z + 1) x acc (by omega) hxX (fun z' hz' => hinv z' (by omega))]
-      have hsplit : (Finset.range (X + 1) ×ˢ Finset.Ico z Z) =
-          (Finset.range (X + 1) ×ˢ {z}) ∪ (Finset.range (X + 1) ×ˢ Finset.Ico (z + 1) Z) := by
-        ext ⟨a, b⟩
-        simp only [Finset.mem_product, Finset.mem_union, Finset.mem_Ico, Finset.mem_singleton,
-          Finset.mem_range]
-        constructor <;> intro h <;> omega
-      have hdisj : Disjoint (Finset.range (X + 1) ×ˢ {z})
-          (Finset.range (X + 1) ×ˢ Finset.Ico (z + 1) Z) := by
-        rw [Finset.disjoint_left]
-        intro ⟨a, b⟩ h1 h2
-        simp only [Finset.mem_product, Finset.mem_singleton, Finset.mem_Ico] at h1 h2
-        omega
-      rw [hsplit, Finset.filter_union,
-        Finset.card_union_of_disjoint (Finset.disjoint_filter_filter hdisj)]
+      rw [key hzZ]
       have hslice : ((Finset.range (X + 1) ×ˢ {z}).filter
           fun p => tx p.1 + vy + tz p.2 = m) = ∅ := by
         rw [Finset.filter_eq_empty_iff]
@@ -145,30 +138,14 @@ private lemma countZX_eq (m vy X Z : ℕ) (htzZ : m < tz Z) :
         · have := hinv z (le_refl z) a hgt
           omega
       rw [hslice, Finset.card_empty, zero_add]
-    · have hzZ : z < Z := by
-        by_contra hge
-        have : tz Z ≤ tz z := tz_strictMono.monotone (by omega)
-        omega
+    · have hzZ := hzZ hvz
       have hx_eq : x = 0 := by simpa using hx0
       subst hx_eq
       have hgt : m < vy + tz z + tx 0 := by
         have hne : vy + tz z + tx 0 ≠ m := by simpa using hs_eq
         omega
       rw [ih (z + 1) 0 acc (by omega) hxX (fun z' hz' => hinv z' (by omega))]
-      have hsplit : (Finset.range (X + 1) ×ˢ Finset.Ico z Z) =
-          (Finset.range (X + 1) ×ˢ {z}) ∪ (Finset.range (X + 1) ×ˢ Finset.Ico (z + 1) Z) := by
-        ext ⟨a, b⟩
-        simp only [Finset.mem_product, Finset.mem_union, Finset.mem_Ico, Finset.mem_singleton,
-          Finset.mem_range]
-        constructor <;> intro h <;> omega
-      have hdisj : Disjoint (Finset.range (X + 1) ×ˢ {z})
-          (Finset.range (X + 1) ×ˢ Finset.Ico (z + 1) Z) := by
-        rw [Finset.disjoint_left]
-        intro ⟨a, b⟩ h1 h2
-        simp only [Finset.mem_product, Finset.mem_singleton, Finset.mem_Ico] at h1 h2
-        omega
-      rw [hsplit, Finset.filter_union,
-        Finset.card_union_of_disjoint (Finset.disjoint_filter_filter hdisj)]
+      rw [key hzZ]
       have hslice : ((Finset.range (X + 1) ×ˢ {z}).filter
           fun p => tx p.1 + vy + tz p.2 = m) = ∅ := by
         rw [Finset.filter_eq_empty_iff]
@@ -297,117 +274,29 @@ private lemma countY_eq_r (m X Y Z : ℕ)
       omega
     exact ⟨⟨hx_lt, hy_lt, hz_lt⟩, heq⟩
 
-private def wits : List (ℕ × ℕ × ℕ × ℕ × ℕ) := [
-  (1, 2, 1, 1, 2), (2, 1, 1, 1, 2), (3, 6, 3, 2, 2), (4, 16, 5, 3, 3),
-  (5, 27, 6, 3, 4), (6, 62, 10, 5, 5), (7, 71, 11, 5, 6), (8, 92, 13, 6, 6),
-  (9, 122, 15, 7, 7), (10, 161, 17, 8, 8), (11, 176, 18, 8, 9), (12, 216, 20, 9, 9),
-  (13, 286, 23, 10, 11), (14, 386, 27, 12, 12), (15, 351, 26, 11, 12), (16, 491, 30, 13, 14),
-  (17, 577, 33, 14, 15), (18, 492, 30, 13, 14), (19, 781, 39, 16, 17), (20, 866, 41, 17, 18),
-  (21, 1023, 44, 19, 19), (22, 617, 34, 15, 15), (23, 736, 37, 16, 17), (24, 1002, 44, 18, 19),
-  (25, 1504, 54, 23, 23), (26, 1441, 53, 22, 23), (27, 1402, 52, 22, 22), (28, 1297, 50, 21, 22),
-  (29, 1451, 53, 22, 23), (30, 1562, 55, 23, 24), (31, 1842, 60, 25, 26), (32, 2166, 65, 27, 28),
-  (33, 1682, 57, 24, 25), (34, 1331, 51, 21, 22), (35, 2626, 71, 30, 30), (36, 2311, 67, 28, 29),
-  (37, 2332, 67, 28, 29), (38, 2969, 76, 32, 32), (39, 3177, 79, 33, 33), (40, 2761, 73, 31, 31),
-  (41, 2876, 75, 31, 32), (42, 3641, 84, 35, 36), (43, 3261, 80, 33, 34), (44, 3697, 85, 35, 36),
-  (45, 3586, 84, 35, 35), (46, 4894, 98, 41, 41), (47, 3576, 84, 35, 35), (48, 3921, 88, 36, 37),
-  (49, 4482, 94, 39, 39), (50, 4542, 94, 39, 40), (51, 5742, 106, 44, 45), (52, 6212, 110, 46, 46),
-  (53, 5497, 104, 43, 44), (54, 5081, 100, 41, 42), (55, 5552, 104, 43, 44), (56, 5686, 106, 44, 44),
-  (57, 5307, 102, 42, 43), (58, 5286, 102, 42, 43), (59, 4936, 98, 41, 41), (60, 7421, 121, 50, 51),
-  (61, 7246, 119, 49, 50), (62, 6336, 112, 46, 47), (63, 7512, 122, 50, 51), (64, 9087, 134, 55, 56),
-  (65, 8091, 126, 52, 53), (66, 7316, 120, 50, 50), (67, 6446, 113, 47, 47), (68, 7666, 123, 51, 51),
-  (69, 9036, 133, 55, 56), (70, 9501, 137, 56, 57), (71, 8282, 128, 53, 53), (72, 8744, 131, 54, 55),
-  (73, 10957, 147, 61, 61), (74, 9732, 139, 57, 58), (75, 11461, 150, 62, 63), (76, 9591, 138, 57, 57),
-  (77, 9927, 140, 58, 58), (78, 11822, 153, 63, 64), (79, 10681, 145, 60, 61), (80, 11272, 149, 61, 62),
-  (81, 11671, 152, 63, 63), (82, 10942, 147, 61, 61), (83, 13931, 166, 68, 69), (84, 13089, 161, 66, 67),
-  (85, 12671, 158, 65, 66), (86, 13021, 160, 66, 67), (87, 13607, 164, 68, 68), (88, 14421, 169, 70, 70),
-  (89, 14981, 172, 71, 72), (90, 16771, 182, 75, 76), (91, 13491, 163, 67, 68), (92, 13497, 163, 67, 68),
-  (93, 19137, 195, 80, 81), (94, 15247, 174, 71, 72), (95, 17821, 188, 77, 78), (96, 16816, 182, 75, 76),
-  (97, 15401, 175, 72, 72), (98, 16351, 180, 74, 75), (99, 15962, 178, 73, 74), (100, 20476, 201, 83, 83)
-]
 
-private def checkRow (row : ℕ × ℕ × ℕ × ℕ × ℕ) : Bool :=
-  let (n, m, X, Y, Z) := row
-  0 < m && m < tx (X + 1) && m < ty Y && m < tz Z && countY m X Z Y == n
+private def W : List ℕ := [
+  2001, 1001, 6003, 16005, 27006, 62010, 71011, 92013, 122015, 161017,
+  176018, 216020, 286023, 386027, 351026, 491030, 577033, 492030, 781039, 866041,
+  1023044, 617034, 736037, 1002044, 1504054, 1441053, 1402052, 1297050, 1451053, 1562055,
+  1842060, 2166065, 1682057, 1331051, 2626071, 2311067, 2332067, 2969076, 3177079, 2761073,
+  2876075, 3641084, 3261080, 3697085, 3586084, 4894098, 3576084, 3921088, 4482094, 4542094,
+  5742106, 6212110, 5497104, 5081100, 5552104, 5686106, 5307102, 5286102, 4936098, 7421121,
+  7246119, 6336112, 7512122, 9087134, 8091126, 7316120, 6446113, 7666123, 9036133, 9501137,
+  8282128, 8744131, 10957147, 9732139, 11461150, 9591138, 9927140, 11822153, 10681145, 11272149,
+  11671152, 10942147, 13931166, 13089161, 12671158, 13021160, 13607164, 14421169, 14981172, 16771182,
+  13491163, 13497163, 19137195, 15247174, 17821188, 16816182, 15401175, 16351180, 15962178, 20476201]
 
-set_option maxRecDepth 2000 in
-set_option maxHeartbeats 2000000 in
-private lemma wits_ok_0 : (wits.drop 0 |>.take 10).all checkRow = true := rfl
-set_option maxRecDepth 2000 in
-set_option maxHeartbeats 2000000 in
-private lemma wits_ok_1 : (wits.drop 10 |>.take 10).all checkRow = true := rfl
-set_option maxRecDepth 2000 in
-set_option maxHeartbeats 2000000 in
-private lemma wits_ok_2 : (wits.drop 20 |>.take 10).all checkRow = true := rfl
-set_option maxRecDepth 2000 in
-set_option maxHeartbeats 2000000 in
-private lemma wits_ok_3 : (wits.drop 30 |>.take 10).all checkRow = true := rfl
-set_option maxRecDepth 2000 in
-set_option maxHeartbeats 2000000 in
-private lemma wits_ok_4 : (wits.drop 40 |>.take 10).all checkRow = true := rfl
-set_option maxRecDepth 2000 in
-set_option maxHeartbeats 2000000 in
-private lemma wits_ok_5 : (wits.drop 50 |>.take 10).all checkRow = true := rfl
-set_option maxRecDepth 2000 in
-set_option maxHeartbeats 2000000 in
-private lemma wits_ok_6 : (wits.drop 60 |>.take 10).all checkRow = true := rfl
-set_option maxRecDepth 2000 in
-set_option maxHeartbeats 2000000 in
-private lemma wits_ok_7 : (wits.drop 70 |>.take 10).all checkRow = true := rfl
-set_option maxRecDepth 2000 in
-set_option maxHeartbeats 2000000 in
-private lemma wits_ok_8 : (wits.drop 80 |>.take 10).all checkRow = true := rfl
-set_option maxRecDepth 2000 in
-set_option maxHeartbeats 2000000 in
-private lemma wits_ok_9 : (wits.drop 90 |>.take 10).all checkRow = true := rfl
+private abbrev Q (i w : ℕ) : Prop :=
+  0 < w / 1000 ∧ w / 1000 < tx (w % 1000 + 1) ∧ w / 1000 < ty (w % 1000 * 5 / 12 + 1) ∧
+    w / 1000 < tz (w % 1000 * 5 / 12 + 2) ∧
+    countY (w / 1000) (w % 1000) (w % 1000 * 5 / 12 + 2) (w % 1000 * 5 / 12 + 1) = i + 1
 
-private lemma wits_ok : wits.all checkRow = true := by
-  have hlen : wits.length = 100 := rfl
-  rw [List.all_eq_true]
-  intro row hmem
-  obtain ⟨i, hi, rfl⟩ := List.getElem_of_mem hmem
-  have hchunk : ∀ k < 10, (wits.drop (10 * k) |>.take 10).all checkRow = true := by
-    intro k hk
-    interval_cases k
-    · exact wits_ok_0
-    · exact wits_ok_1
-    · exact wits_ok_2
-    · exact wits_ok_3
-    · exact wits_ok_4
-    · exact wits_ok_5
-    · exact wits_ok_6
-    · exact wits_ok_7
-    · exact wits_ok_8
-    · exact wits_ok_9
-  have hk : i / 10 < 10 := by omega
-  have hmem_c : wits[i] ∈ (wits.drop (10 * (i / 10)) |>.take 10) := by
-    rw [List.mem_iff_getElem]
-    refine ⟨i % 10, ?_, ?_⟩
-    · simp [hlen]; omega
-    · simp only [List.getElem_take, List.getElem_drop]
-      congr 1
-      omega
-  exact List.all_eq_true.mp (hchunk (i / 10) hk) _ hmem_c
-
-set_option maxRecDepth 2000 in
-private lemma wits_cover : (List.range' 1 100).all (fun n => wits.any (fun r => r.1 == n)) = true := rfl
+private lemma ok : ∀ i < 100, Q i (W.getD i 0) := by decide +kernel
 
 end OMA.P_oeis_a254639_R1_H1
 
-theorem OMA.solution : OMA.R_oeis_a254639_R1.H1 := by
-  intro n hn hpos
-  have hmem_range : n ∈ List.range' 1 100 := by
-    rw [List.mem_range']
-    exact ⟨n - 1, by omega, by omega⟩
-  have hany : OMA.P_oeis_a254639_R1_H1.wits.any (fun r => r.1 == n) = true :=
-    List.all_eq_true.mp OMA.P_oeis_a254639_R1_H1.wits_cover n hmem_range
-  rw [List.any_eq_true] at hany
-  obtain ⟨⟨n', m, X, Y, Z⟩, hrow_mem, hneq⟩ := hany
-  have hn' : n' = n := by simpa using hneq
-  subst n'
-  have hchk := List.all_eq_true.mp OMA.P_oeis_a254639_R1_H1.wits_ok (n, m, X, Y, Z) hrow_mem
-  simp only [OMA.P_oeis_a254639_R1_H1.checkRow, Bool.and_eq_true, decide_eq_true_eq,
-    beq_iff_eq] at hchk
-  rcases hchk with ⟨⟨⟨⟨hm_pos, htx⟩, hty⟩, htz⟩, hcnt⟩
-  refine ⟨m, hm_pos, ?_⟩
-  rw [← OMA.P_oeis_a254639_R1_H1.countY_eq_r m X Y Z htx hty htz]
-  exact hcnt
+open OMA.P_oeis_a254639_R1_H1 in
+theorem OMA.solution : OMA.R_oeis_a254639_R1.H1 := fun n hn hp => by
+  obtain ⟨a, b, c, d, e⟩ := ok (n - 1) (by omega)
+  exact ⟨_, a, by rw [← countY_eq_r _ _ _ _ b c d, e]; omega⟩

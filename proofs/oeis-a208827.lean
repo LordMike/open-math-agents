@@ -1,6 +1,10 @@
 import OMAStatements.S_oeis_a208827
 import Mathlib
 
+-- Credit: @LordMike. Shortened from the merged proof of oeis-a208827 (same Burnside count; the
+-- reflections r = 2, 3, 4, 5 are reduced to r = 0, 1 by a rotation, and rotations 1, 5 share a lemma).
+-- Source: https://oeis.org/A208827
+
 namespace OMA.Helpers_a208827
 
 open PowerSeries Finset OMA.S_oeis_a208827
@@ -351,25 +355,17 @@ lemma rot0 (n : ℕ) : #{f ∈ S6 n | ∑ i, f i = 0 ∧ ∀ i, f (i + 0) = f i}
     #{f ∈ Fintype.piFinset (fun _ : Fin 6 => Icc (-(n : ℤ)) n) | ∑ i, f i = 0} := by
   congr 1; ext f; simp
 
-lemma rot1 (n : ℕ) : #{f ∈ S6 n | ∑ i, f i = 0 ∧ ∀ i, f (i + 1) = f i} = 1 := by
+lemma rot1 (n : ℕ) (j : Fin 6) (hj : j = 1 ∨ j = 5) :
+    #{f ∈ S6 n | ∑ i, f i = 0 ∧ ∀ i, f (i + j) = f i} = 1 := by
   rw [Finset.card_eq_one]; refine ⟨0, ?_⟩
   ext f
   simp only [mem_filter, mem_singleton]
   constructor
   · rintro ⟨-, hs, h⟩
     have h0 := h 0; have h1 := h 1; have h2 := h 2; have h3 := h 3; have h4 := h 4
-    funext i; fin_cases i <;> simp [Fin.sum_univ_six] at * <;> omega
+    funext i; rcases hj with rfl | rfl <;> fin_cases i <;> simp [Fin.sum_univ_six] at * <;> omega
   · rintro rfl; simp [Fintype.mem_piFinset]
 
-lemma rot5 (n : ℕ) : #{f ∈ S6 n | ∑ i, f i = 0 ∧ ∀ i, f (i + 5) = f i} = 1 := by
-  rw [Finset.card_eq_one]; refine ⟨0, ?_⟩
-  ext f
-  simp only [mem_filter, mem_singleton]
-  constructor
-  · rintro ⟨-, hs, h⟩
-    have h0 := h 0; have h1 := h 1; have h2 := h 2; have h3 := h 3; have h4 := h 4
-    funext i; fin_cases i <;> simp [Fin.sum_univ_six] at * <;> omega
-  · rintro rfl; simp [Fintype.mem_piFinset]
 
 
 lemma rot2 (n : ℕ) : #{f ∈ S6 n | ∑ i, f i = 0 ∧ ∀ i, f (i + 2) = f i} = 2 * n + 1 := by
@@ -460,58 +456,6 @@ lemma ref0 (n : ℕ) : #{f ∈ S6 n | ∑ i, f i = 0 ∧ ∀ i, f (0 - i) = f i}
   · intro p hp
     ext i <;> fin_cases i <;> simp
 
-lemma ref2 (n : ℕ) : #{f ∈ S6 n | ∑ i, f i = 0 ∧ ∀ i, f (2 - i) = f i} = #(Q n) := by
-  refine Finset.card_nbij' (fun f => (![f 1, f 4], ![f 0, f 3])) (fun p => ![p.2 0, p.1 0, p.2 0, p.2 1, p.1 1, p.2 1]) ?_ ?_ ?_ ?_
-  · intro f hf
-    simp only [coe_filter, Fintype.mem_piFinset, mem_Icc, Set.mem_ofPred_eq, mem_product] at hf ⊢
-    obtain ⟨hb, hs, h⟩ := hf
-    have a : f 2 = _ := h 0; have b : f 5 = _ := h 3
-    simp [Fin.sum_univ_six] at hs
-    refine ⟨⟨fun i => ?_, fun i => ?_⟩, ?_⟩
-    · fin_cases i <;> simp [hb]
-    · fin_cases i <;> simp [hb]
-    · simp; omega
-  · intro p hp
-    simp only [coe_filter, Fintype.mem_piFinset, mem_Icc, Set.mem_ofPred_eq, mem_product] at hp ⊢
-    obtain ⟨⟨hb1, hb2⟩, hs⟩ := hp
-    refine ⟨fun i => ?_, ?_, fun i => ?_⟩
-    · fin_cases i <;> simp [hb1, hb2]
-    · simp [Fin.sum_univ_six]; omega
-    · fin_cases i <;> simp
-  · intro f hf
-    simp only [coe_filter, Fintype.mem_piFinset, mem_Icc, Set.mem_ofPred_eq] at hf
-    obtain ⟨-, hs, h⟩ := hf
-    have a : f 2 = _ := h 0; have b : f 5 = _ := h 3
-    funext i; fin_cases i <;> simp <;> omega
-  · intro p hp
-    ext i <;> fin_cases i <;> simp
-
-lemma ref4 (n : ℕ) : #{f ∈ S6 n | ∑ i, f i = 0 ∧ ∀ i, f (4 - i) = f i} = #(Q n) := by
-  refine Finset.card_nbij' (fun f => (![f 2, f 5], ![f 0, f 1])) (fun p => ![p.2 0, p.2 1, p.1 0, p.2 1, p.2 0, p.1 1]) ?_ ?_ ?_ ?_
-  · intro f hf
-    simp only [coe_filter, Fintype.mem_piFinset, mem_Icc, Set.mem_ofPred_eq, mem_product] at hf ⊢
-    obtain ⟨hb, hs, h⟩ := hf
-    have a : f 4 = _ := h 0; have b : f 3 = _ := h 1
-    simp [Fin.sum_univ_six] at hs
-    refine ⟨⟨fun i => ?_, fun i => ?_⟩, ?_⟩
-    · fin_cases i <;> simp [hb]
-    · fin_cases i <;> simp [hb]
-    · simp; omega
-  · intro p hp
-    simp only [coe_filter, Fintype.mem_piFinset, mem_Icc, Set.mem_ofPred_eq, mem_product] at hp ⊢
-    obtain ⟨⟨hb1, hb2⟩, hs⟩ := hp
-    refine ⟨fun i => ?_, ?_, fun i => ?_⟩
-    · fin_cases i <;> simp [hb1, hb2]
-    · simp [Fin.sum_univ_six]; omega
-    · fin_cases i <;> simp
-  · intro f hf
-    simp only [coe_filter, Fintype.mem_piFinset, mem_Icc, Set.mem_ofPred_eq] at hf
-    obtain ⟨-, hs, h⟩ := hf
-    have a : f 4 = _ := h 0; have b : f 3 = _ := h 1
-    funext i; fin_cases i <;> simp <;> omega
-  · intro p hp
-    ext i <;> fin_cases i <;> simp
-
 lemma ref1 (n : ℕ) : #{f ∈ S6 n | ∑ i, f i = 0 ∧ ∀ i, f (1 - i) = f i} =
     #{f ∈ Fintype.piFinset (fun _ : Fin 3 => Icc (-(n : ℤ)) n) | ∑ i, f i = 0} := by
   refine Finset.card_nbij' (fun f => ![f 0, f 2, f 3]) (fun x => ![x 0, x 0, x 1, x 2, x 2, x 1]) ?_ ?_ ?_ ?_
@@ -539,59 +483,21 @@ lemma ref1 (n : ℕ) : #{f ∈ S6 n | ∑ i, f i = 0 ∧ ∀ i, f (1 - i) = f i}
   · intro x hx
     funext i; fin_cases i <;> simp
 
-lemma ref3 (n : ℕ) : #{f ∈ S6 n | ∑ i, f i = 0 ∧ ∀ i, f (3 - i) = f i} =
-    #{f ∈ Fintype.piFinset (fun _ : Fin 3 => Icc (-(n : ℤ)) n) | ∑ i, f i = 0} := by
-  refine Finset.card_nbij' (fun f => ![f 0, f 1, f 4]) (fun x => ![x 0, x 1, x 1, x 0, x 2, x 2]) ?_ ?_ ?_ ?_
+lemma refs (n : ℕ) (j k : Fin 6) (h : k = j + 2) :
+    #{f ∈ S6 n | ∑ i, f i = 0 ∧ ∀ i, f (k - i) = f i} =
+      #{f ∈ S6 n | ∑ i, f i = 0 ∧ ∀ i, f (j - i) = f i} := by
+  subst h
+  refine Finset.card_nbij' (fun f i => f (i + 1)) (fun f i => f (i - 1)) ?_ ?_ ?_ ?_
   · intro f hf
     simp only [coe_filter, Fintype.mem_piFinset, mem_Icc, Set.mem_ofPred_eq] at hf ⊢
-    obtain ⟨hb, hs, h⟩ := hf
-    have a : f 3 = _ := h 0; have b : f 2 = _ := h 1; have c : f 5 = _ := h 4
-    simp [Fin.sum_univ_six] at hs
-    refine ⟨fun i => ?_, ?_⟩
-    · fin_cases i <;> simp [hb]
-    · simp [Fin.sum_univ_three]; omega
-  · intro x hx
-    simp only [coe_filter, Fintype.mem_piFinset, mem_Icc, Set.mem_ofPred_eq] at hx ⊢
-    obtain ⟨hb, hs⟩ := hx
-    simp [Fin.sum_univ_three] at hs
-    refine ⟨fun i => ?_, ?_, fun i => ?_⟩
-    · fin_cases i <;> simp [hb]
-    · simp [Fin.sum_univ_six]; omega
-    · fin_cases i <;> simp
-  · intro f hf
-    simp only [coe_filter, Fintype.mem_piFinset, mem_Icc, Set.mem_ofPred_eq] at hf
-    obtain ⟨-, hs, h⟩ := hf
-    have a : f 3 = _ := h 0; have b : f 2 = _ := h 1; have c : f 5 = _ := h 4
-    funext i; fin_cases i <;> simp <;> omega
-  · intro x hx
-    funext i; fin_cases i <;> simp
-
-lemma ref5 (n : ℕ) : #{f ∈ S6 n | ∑ i, f i = 0 ∧ ∀ i, f (5 - i) = f i} =
-    #{f ∈ Fintype.piFinset (fun _ : Fin 3 => Icc (-(n : ℤ)) n) | ∑ i, f i = 0} := by
-  refine Finset.card_nbij' (fun f => ![f 0, f 1, f 2]) (fun x => ![x 0, x 1, x 2, x 2, x 1, x 0]) ?_ ?_ ?_ ?_
+    exact ⟨fun i => hf.1 _, (Equiv.sum_comp (Equiv.addRight 1) f).trans hf.2.1, fun i => by
+      rw [← hf.2.2 (i + 1)]; congr 1; omega⟩
   · intro f hf
     simp only [coe_filter, Fintype.mem_piFinset, mem_Icc, Set.mem_ofPred_eq] at hf ⊢
-    obtain ⟨hb, hs, h⟩ := hf
-    have a : f 5 = _ := h 0; have b : f 4 = _ := h 1; have c : f 3 = _ := h 2
-    simp [Fin.sum_univ_six] at hs
-    refine ⟨fun i => ?_, ?_⟩
-    · fin_cases i <;> simp [hb]
-    · simp [Fin.sum_univ_three]; omega
-  · intro x hx
-    simp only [coe_filter, Fintype.mem_piFinset, mem_Icc, Set.mem_ofPred_eq] at hx ⊢
-    obtain ⟨hb, hs⟩ := hx
-    simp [Fin.sum_univ_three] at hs
-    refine ⟨fun i => ?_, ?_, fun i => ?_⟩
-    · fin_cases i <;> simp [hb]
-    · simp [Fin.sum_univ_six]; omega
-    · fin_cases i <;> simp
-  · intro f hf
-    simp only [coe_filter, Fintype.mem_piFinset, mem_Icc, Set.mem_ofPred_eq] at hf
-    obtain ⟨-, hs, h⟩ := hf
-    have a : f 5 = _ := h 0; have b : f 4 = _ := h 1; have c : f 3 = _ := h 2
-    funext i; fin_cases i <;> simp <;> omega
-  · intro x hx
-    funext i; fin_cases i <;> simp
+    exact ⟨fun i => hf.1 _, (Equiv.sum_comp (Equiv.subRight 1) f).trans hf.2.1, fun i => by
+      rw [← hf.2.2 (i - 1)]; congr 1; omega⟩
+  · intro f _; funext i; simp
+  · intro f _; funext i; simp
 
 lemma a_formula (n : ℕ) (hn : 1 ≤ n) :
     (a n : ℚ) = ((((6 * n + 5).choose 5 : ℚ) - 6 * ((4 * n + 4).choose 5 : ℚ) +
@@ -601,7 +507,8 @@ lemma a_formula (n : ℕ) (hn : 1 ≤ n) :
   have hb := burnside n
   rw [sum_D6, Fin.sum_univ_six, Fin.sum_univ_six] at hb
   simp only [fix_r, fix_sr] at hb
-  rw [rot0, rot1, rot2, rot3, rot4, rot5, ref0, ref1, ref2, ref3, ref4, ref5] at hb
+  rw [rot0, rot1 n 1 (.inl rfl), rot2, rot3, rot4, rot1 n 5 (.inr rfl), refs n 2 4 rfl, refs n 0 2 rfl, ref0,
+    refs n 3 5 rfl, refs n 1 3 rfl, ref1] at hb
   have hq : ((a n * 12 : ℕ) : ℚ) = _ := congrArg (fun x : ℕ => (x : ℚ)) hb.symm
   push_cast at hq
   rw [T6 n hn, T3 n hn] at hq

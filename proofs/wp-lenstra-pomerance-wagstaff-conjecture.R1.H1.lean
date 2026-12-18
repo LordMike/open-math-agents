@@ -1,6 +1,6 @@
 import OMAReductions.R_wp_lenstra_pomerance_wagstaff_conjecture_R1
 
--- Credit: @Oceanswave
+-- Credit: @LordMike. Shortened from the proof by @Oceanswave.
 
 /-!
 Proves `wp-lenstra-pomerance-wagstaff-conjecture.R1.H1`: proves strict monotonicity of `mersenne`,
@@ -10,6 +10,13 @@ squeezes `log₂ ⌊log₂ x⌋₊ / log₂ (log₂ x) → 1`, and concludes via
 -/
 
 open Asymptotics Filter Topology OMA.S_wp_lenstra_pomerance_wagstaff_conjecture
+
+private lemma L2 {x : ℝ} (hx : 4 ≤ x) : (2 : ℝ) ≤ Real.logb 2 x := by
+  have h4 : Real.logb 2 (4 : ℝ) = 2 := by
+    rw [show (4 : ℝ) = (2 : ℝ) ^ (2 : ℕ) by norm_num, Real.logb_pow,
+      Real.logb_self_eq_one one_lt_two]
+    norm_num
+  exact h4.symm.le.trans (Real.logb_le_logb_of_le one_lt_two (by norm_num) hx)
 
 private lemma mersenne_strictMono : StrictMono mersenne := by
   intro a b hab
@@ -24,27 +31,15 @@ private lemma mersennePrimeCount_sandwich {x : ℝ} (hx : 4 ≤ x) :
     mersennePrimeCount x ≤
       ((Finset.range (⌊Real.logb 2 x⌋₊ + 1)).filter (fun p => (mersenne p).Prime)).card + 1 := by
   set N : ℕ := ⌊Real.logb 2 x⌋₊
-  have h2_gt1 : (1 : ℝ) < 2 := by norm_num
-  have h2_pos : (0 : ℝ) < 2 := by norm_num
-  have h2_ne1 : (2 : ℝ) ≠ 1 := by norm_num
   have hx_pos : (0 : ℝ) < x := by linarith
-  have hlog_ge2 : (2 : ℝ) ≤ Real.logb 2 x := by
-    have h4 : Real.logb 2 (4 : ℝ) = 2 := by
-      rw [show (4 : ℝ) = (2 : ℝ) ^ (2 : ℕ) by norm_num, Real.logb_pow,
-        Real.logb_self_eq_one h2_gt1]
-      norm_num
-    exact h4.symm.le.trans (Real.logb_le_logb_of_le h2_gt1 (by norm_num) hx)
+  have hlog_ge2 := L2 hx
   have hN_le : (N : ℝ) ≤ Real.logb 2 x := Nat.floor_le (by linarith)
   have hN_lt : Real.logb 2 x < (N : ℝ) + 1 := Nat.lt_floor_add_one (Real.logb 2 x)
   have hpow_le : (2 : ℝ) ^ N ≤ x := by
-    calc (2 : ℝ) ^ N = (2 : ℝ) ^ (N : ℝ) := (Real.rpow_natCast 2 N).symm
-      _ ≤ (2 : ℝ) ^ Real.logb 2 x := Real.rpow_le_rpow_of_exponent_le (by norm_num) hN_le
-      _ = x := Real.rpow_logb h2_pos h2_ne1 hx_pos
+    simpa using (Real.le_logb_iff_rpow_le one_lt_two hx_pos).1 hN_le
   have hpow_lt : x < (2 : ℝ) ^ (N + 1) := by
-    calc x = (2 : ℝ) ^ Real.logb 2 x := (Real.rpow_logb h2_pos h2_ne1 hx_pos).symm
-      _ < (2 : ℝ) ^ ((N : ℝ) + 1) := Real.rpow_lt_rpow_of_exponent_lt h2_gt1 hN_lt
-      _ = (2 : ℝ) ^ ((N + 1 : ℕ) : ℝ) := by push_cast; rfl
-      _ = (2 : ℝ) ^ (N + 1) := Real.rpow_natCast 2 (N + 1)
+    have := (Real.logb_lt_iff_lt_rpow one_lt_two hx_pos).1 hN_lt
+    rwa [← Nat.cast_add_one, Real.rpow_natCast] at this
   set A : Set ℕ := {m : ℕ | (m : ℝ) < x ∧ m.Prime ∧ ∃ k : ℕ, m = mersenne k}
   set S₁ : Finset ℕ := (Finset.range (N + 1)).filter (fun p => (mersenne p).Prime)
   set S₂ : Finset ℕ := (Finset.range (N + 2)).filter (fun p => (mersenne p).Prime)
@@ -122,12 +117,7 @@ theorem OMA.solution : OMA.R_wp_lenstra_pomerance_wagstaff_conjecture_R1.H1 := b
       simpa using tendsto_const_nhds.sub hinv_log2
     refine tendsto_of_tendsto_of_tendsto_of_le_of_le' hlo_lim tendsto_const_nhds ?_ ?_
     · filter_upwards [eventually_ge_atTop (4 : ℝ)] with x hx
-      have hlog_ge2 : (2 : ℝ) ≤ Real.logb 2 x := by
-        have h4 : Real.logb 2 (4 : ℝ) = 2 := by
-          rw [show (4 : ℝ) = (2 : ℝ) ^ (2 : ℕ) by norm_num, Real.logb_pow,
-            Real.logb_self_eq_one h2_gt1]
-          norm_num
-        exact h4.symm.le.trans (Real.logb_le_logb_of_le h2_gt1 (by norm_num) hx)
+      have hlog_ge2 := L2 hx
       set N : ℕ := ⌊Real.logb 2 x⌋₊
       have hN_ge2 : 2 ≤ N := Nat.le_floor hlog_ge2
       have hNr_ge2 : (2 : ℝ) ≤ (N : ℝ) := by exact_mod_cast hN_ge2
@@ -147,12 +137,7 @@ theorem OMA.solution : OMA.R_wp_lenstra_pomerance_wagstaff_conjecture_R1.H1 := b
         field_simp [hlog2_pos.ne']]
       exact div_le_div_of_nonneg_right (by linarith) hlog2_pos.le
     · filter_upwards [eventually_ge_atTop (4 : ℝ)] with x hx
-      have hlog_ge2 : (2 : ℝ) ≤ Real.logb 2 x := by
-        have h4 : Real.logb 2 (4 : ℝ) = 2 := by
-          rw [show (4 : ℝ) = (2 : ℝ) ^ (2 : ℕ) by norm_num, Real.logb_pow,
-            Real.logb_self_eq_one h2_gt1]
-          norm_num
-        exact h4.symm.le.trans (Real.logb_le_logb_of_le h2_gt1 (by norm_num) hx)
+      have hlog_ge2 := L2 hx
       set N : ℕ := ⌊Real.logb 2 x⌋₊
       have hN_ge2 : 2 ≤ N := Nat.le_floor hlog_ge2
       have hNr_pos : (0 : ℝ) < (N : ℝ) := by exact_mod_cast (show 0 < N by omega)
@@ -176,12 +161,7 @@ theorem OMA.solution : OMA.R_wp_lenstra_pomerance_wagstaff_conjecture_R1.H1 := b
     simpa using hmain_lim.add hzero
   refine tendsto_of_tendsto_of_tendsto_of_le_of_le' hmain_lim herr_lim ?_ ?_
   · filter_upwards [eventually_ge_atTop (4 : ℝ)] with x hx
-    have hlog_ge2 : (2 : ℝ) ≤ Real.logb 2 x := by
-      have h4 : Real.logb 2 (4 : ℝ) = 2 := by
-        rw [show (4 : ℝ) = (2 : ℝ) ^ (2 : ℕ) by norm_num, Real.logb_pow,
-          Real.logb_self_eq_one h2_gt1]
-        norm_num
-      exact h4.symm.le.trans (Real.logb_le_logb_of_le h2_gt1 (by norm_num) hx)
+    have hlog_ge2 := L2 hx
     have hN_ge2 : 2 ≤ ⌊Real.logb 2 x⌋₊ := Nat.le_floor hlog_ge2
     have hNr_gt1 : (1 : ℝ) < (⌊Real.logb 2 x⌋₊ : ℝ) := by exact_mod_cast (show 1 < ⌊Real.logb 2 x⌋₊ by omega)
     have hlogN_pos : 0 < Real.logb 2 (⌊Real.logb 2 x⌋₊ : ℝ) := Real.logb_pos h2_gt1 hNr_gt1
@@ -198,12 +178,7 @@ theorem OMA.solution : OMA.R_wp_lenstra_pomerance_wagstaff_conjecture_R1.H1 := b
     rw [hsimp]
     exact div_le_div_of_nonneg_right hsand_r (by positivity)
   · filter_upwards [eventually_ge_atTop (4 : ℝ)] with x hx
-    have hlog_ge2 : (2 : ℝ) ≤ Real.logb 2 x := by
-      have h4 : Real.logb 2 (4 : ℝ) = 2 := by
-        rw [show (4 : ℝ) = (2 : ℝ) ^ (2 : ℕ) by norm_num, Real.logb_pow,
-          Real.logb_self_eq_one h2_gt1]
-        norm_num
-      exact h4.symm.le.trans (Real.logb_le_logb_of_le h2_gt1 (by norm_num) hx)
+    have hlog_ge2 := L2 hx
     have hN_ge2 : 2 ≤ ⌊Real.logb 2 x⌋₊ := Nat.le_floor hlog_ge2
     have hNr_gt1 : (1 : ℝ) < (⌊Real.logb 2 x⌋₊ : ℝ) := by exact_mod_cast (show 1 < ⌊Real.logb 2 x⌋₊ by omega)
     have hlogN_pos : 0 < Real.logb 2 (⌊Real.logb 2 x⌋₊ : ℝ) := Real.logb_pos h2_gt1 hNr_gt1

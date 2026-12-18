@@ -1,4 +1,5 @@
 import OMAReductions.R_mo_77804_R1
+-- Credit: @LordMike. Shortened from the merged proof (the out-degree count is proved once).
 
 open OMA.S_mo_77804
 
@@ -38,7 +39,24 @@ private lemma sum_min_eq : ∀ N k : ℕ, k ≤ N →
 theorem OMA.solution : OMA.R_mo_77804_R1.H1 := by
   intro N k hk
   let E : Finset (Fin N × Fin N) := Finset.univ.filter (fun e => e.2.val < e.1.val ∧ e.2.val < k)
-  refine ⟨E, ?_, ?_, ?_⟩
+  have hdeg : ∀ v : Fin N, (E.filter (fun e => e.1 = v)).card = min v.val k := by
+    intro v
+    have hbij : (E.filter (fun e => e.1 = v)).card = (Finset.univ : Finset (Fin (min v.val k))).card := by
+      refine Finset.card_bij (fun e he => ⟨e.2.val, ?_⟩) ?_ ?_ ?_
+      · simp only [E, Finset.mem_filter, Finset.mem_univ, true_and] at he
+        omega
+      · intro _ _; exact Finset.mem_univ _
+      · intro e₁ he₁ e₂ he₂ heq
+        simp only [E, Finset.mem_filter, Finset.mem_univ, true_and] at he₁ he₂
+        have hval : e₁.2.val = e₂.2.val := congrArg (Fin.val (n := min v.val k)) heq
+        exact Prod.ext (he₁.2.trans he₂.2.symm) (Fin.ext hval)
+      · intro j _
+        have hj := j.isLt
+        refine ⟨(v, ⟨j.val, by omega⟩), ?_, rfl⟩
+        simp only [E, Finset.mem_filter, Finset.mem_univ, true_and]
+        exact ⟨⟨by omega, by omega⟩, trivial⟩
+    rw [hbij, Finset.card_univ, Fintype.card_fin]
+  refine ⟨E, ?_, fun v => (hdeg v).trans_le (min_le_right _ _), ?_⟩
   · intro v hreach
     have hlt : ∀ u w : Fin N, Relation.TransGen (fun a b => (a, b) ∈ E) u w → w.val < u.val := by
       intro u w h
@@ -50,44 +68,7 @@ theorem OMA.solution : OMA.R_mo_77804_R1.H1 := by
         simp only [E, Finset.mem_filter, Finset.mem_univ, true_and] at hbc
         exact lt_trans hbc.1 ih
     exact lt_irrefl v.val (hlt v v hreach)
-  · have hdeg : ∀ v : Fin N, (E.filter (fun e => e.1 = v)).card = min v.val k := by
-      intro v
-      have hbij : (E.filter (fun e => e.1 = v)).card = (Finset.univ : Finset (Fin (min v.val k))).card := by
-        refine Finset.card_bij (fun e he => ⟨e.2.val, ?_⟩) ?_ ?_ ?_
-        · simp only [E, Finset.mem_filter, Finset.mem_univ, true_and] at he
-          omega
-        · intro _ _; exact Finset.mem_univ _
-        · intro e₁ he₁ e₂ he₂ heq
-          simp only [E, Finset.mem_filter, Finset.mem_univ, true_and] at he₁ he₂
-          have hval : e₁.2.val = e₂.2.val := congrArg (Fin.val (n := min v.val k)) heq
-          exact Prod.ext (he₁.2.trans he₂.2.symm) (Fin.ext hval)
-        · intro j _
-          have hj := j.isLt
-          refine ⟨(v, ⟨j.val, by omega⟩), ?_, rfl⟩
-          simp only [E, Finset.mem_filter, Finset.mem_univ, true_and]
-          exact ⟨⟨by omega, by omega⟩, trivial⟩
-      rw [hbij, Finset.card_univ, Fintype.card_fin]
-    intro v
-    rw [hdeg v]
-    exact min_le_right _ _
-  · have hdeg : ∀ v : Fin N, (E.filter (fun e => e.1 = v)).card = min v.val k := by
-      intro v
-      have hbij : (E.filter (fun e => e.1 = v)).card = (Finset.univ : Finset (Fin (min v.val k))).card := by
-        refine Finset.card_bij (fun e he => ⟨e.2.val, ?_⟩) ?_ ?_ ?_
-        · simp only [E, Finset.mem_filter, Finset.mem_univ, true_and] at he
-          omega
-        · intro _ _; exact Finset.mem_univ _
-        · intro e₁ he₁ e₂ he₂ heq
-          simp only [E, Finset.mem_filter, Finset.mem_univ, true_and] at he₁ he₂
-          have hval : e₁.2.val = e₂.2.val := congrArg (Fin.val (n := min v.val k)) heq
-          exact Prod.ext (he₁.2.trans he₂.2.symm) (Fin.ext hval)
-        · intro j _
-          have hj := j.isLt
-          refine ⟨(v, ⟨j.val, by omega⟩), ?_, rfl⟩
-          simp only [E, Finset.mem_filter, Finset.mem_univ, true_and]
-          exact ⟨⟨by omega, by omega⟩, trivial⟩
-      rw [hbij, Finset.card_univ, Fintype.card_fin]
-    have hsum : E.card = ∑ v : Fin N, (E.filter (fun e => e.1 = v)).card := by
+  · have hsum : E.card = ∑ v : Fin N, (E.filter (fun e => e.1 = v)).card := by
       rw [← Finset.card_biUnion]
       · congr 1
         ext e
@@ -101,3 +82,4 @@ theorem OMA.solution : OMA.R_mo_77804_R1.H1 := by
     rw [hsum]
     simp_rw [hdeg]
     exact sum_min_eq N k hk
+
